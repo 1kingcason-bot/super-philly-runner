@@ -1,5 +1,5 @@
 /* Super Philly Runner — offline cache */
-const CACHE = 'philly-runner-v5';
+const CACHE = 'philly-runner-v6';
 const ASSETS = [
   './',
   './super-philly.html',

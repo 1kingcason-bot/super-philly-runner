@@ -356,6 +356,7 @@
   function isSolid(tx, ty) { return !!SOLID[tileAt(tx, ty)]; }
   function solidAtPx(px, py) { return isSolid(Math.floor(px / TILE), Math.floor(py / TILE)); }
 
+  var blockTile = null;                        // tile char that last blocked a horizontal move
   function moveX(e, dx) {
     if (dx === 0) return false;
     e.x += dx;
@@ -363,10 +364,10 @@
     var ty0 = Math.floor(y0 / TILE), ty1 = Math.floor(y1 / TILE), ty, tx;
     if (dx > 0) {
       tx = Math.floor((e.x + e.w - 1) / TILE);
-      for (ty = ty0; ty <= ty1; ty++) if (isSolid(tx, ty)) { e.x = tx * TILE - e.w - 0.01; e.vx = 0; return true; }
+      for (ty = ty0; ty <= ty1; ty++) if (isSolid(tx, ty)) { e.x = tx * TILE - e.w - 0.01; e.vx = 0; blockTile = tileAt(tx, ty); return true; }
     } else {
       tx = Math.floor(e.x / TILE);
-      for (ty = ty0; ty <= ty1; ty++) if (isSolid(tx, ty)) { e.x = (tx + 1) * TILE + 0.01; e.vx = 0; return true; }
+      for (ty = ty0; ty <= ty1; ty++) if (isSolid(tx, ty)) { e.x = (tx + 1) * TILE + 0.01; e.vx = 0; blockTile = tileAt(tx, ty); return true; }
     }
     return false;
   }
@@ -490,6 +491,7 @@
     if (p.inv > 0) p.inv--;
     if (p.star > 0) p.star--;
     if (p.fireCd > 0) p.fireCd--;
+    if (p.autoHop > 0) p.autoHop--;
 
     var maxSpd = keys.run ? RUN : WALK;
     var wantL = keys.left, wantR = keys.right;
@@ -507,10 +509,15 @@
       p.vy = -JUMP; p.onGround = false; p.coyote = 0; jumpBuf = 0;
       sfx('jump');
     }
-    if (!keys.jump && p.vy < -4.5) p.vy = -4.5;
+    if (!keys.jump && !(p.autoHop > 0) && p.vy < -4.5) p.vy = -4.5;
 
     p.vy = Math.min(MAX_FALL, p.vy + GRAV);
-    moveX(p, p.vx);
+    var blocked = moveX(p, p.vx);
+    // auto-hop: run into a pipe or stair on the ground and he vaults it —
+    // holding right keeps flowing past the obstacle (pits/enemies still need real jumps)
+    if (blocked && p.onGround && (wantL || wantR) && (blockTile === 'p' || blockTile === '#')) {
+      p.vy = -JUMP; p.onGround = false; p.coyote = 0; p.autoHop = 18; sfx('jump');
+    }
     p.onGround = false;
     moveY(p, p.vy);
     if (p.onGround) p.coyote = 6;

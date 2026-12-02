@@ -206,7 +206,7 @@
 
   // ---------------- level ----------------
   // legend: X street | # stone | B brick | ? money block | ! cheesesteak
-  //         @ roast pork | * pretzel star | p pipe | u used
+  //         @ salmon | * pretzel star | p pipe | u used
   //         (extracted at build) o dollar bill | e rat | t train | k cupcake
   function buildLevel() {
     var m = [], y, x, i;
@@ -248,7 +248,7 @@
     // --- pit 2 (cols 75-79) ---
     put('o', 76, 12); put('o', 77, 11); put('o', 78, 11); put('o', 79, 12);
 
-    // --- section C: stairs, roast pork, high platform, METRO train ---
+    // --- section C: stairs, salmon, high platform, METRO train ---
     stair(84, 4);
     put('e', 90, 14); put('e', 106, 14);
     put('B', 93, 11); put('@', 94, 11); put('B', 95, 11);
@@ -392,7 +392,7 @@
     var ch = tileAt(tx, ty);
     if (ch === '?' || ch === '!' || ch === '@' || ch === '*') {
       map[ty][tx] = 'u';
-      var type = ch === '?' ? 'bill' : ch === '!' ? 'cheese' : ch === '@' ? 'pork' : 'star';
+      var type = ch === '?' ? 'bill' : ch === '!' ? 'cheese' : ch === '@' ? 'salmon' : 'star';
       if (type === 'bill') {
         G.dollars++; G.score += 200; sfx('coin');
         pop(tx * TILE + 16, ty * TILE - 6, '+200');
@@ -439,10 +439,10 @@
     if (type === 'cheese') {
       if (p.power === 'small') { if (grow()) { pop(p.x + 11, p.y - 8, 'WIT?'); sfx('grow'); return; } }
       G.score += 1000; pop(p.x + 11, p.y - 8, '+1000'); sfx('coin');
-    } else if (type === 'pork') {
+    } else if (type === 'salmon') {
       if (p.power === 'small') { if (!grow()) { G.score += 1000; } }
       p.power = 'fire';
-      pop(p.x + 11, p.y - 8, 'GRAVY!'); sfx('grow');
+      pop(p.x + 11, p.y - 8, 'OMEGA!'); sfx('grow');
     } else if (type === 'star') {
       p.star = 660; pop(p.x + 11, p.y - 8, 'BOOM!'); sfx('power');
     } else if (type === 'oneup') {
@@ -1041,10 +1041,10 @@
             ctx.fillStyle = '#e3a863'; rr(-11, -4, 22, 9, 5); ctx.fill();
             ctx.fillStyle = '#8a4f2a'; ctx.fillRect(-9, -3, 18, 4);
             ctx.fillStyle = '#f4c531'; ctx.fillRect(-8, 1, 16, 2);
-          } else if (ch === '@') {     // roast pork glyph
-            ctx.fillStyle = '#e3a863'; rr(-11, -4, 22, 9, 5); ctx.fill();
-            ctx.fillStyle = '#6b4423'; ctx.fillRect(-9, -3, 18, 4);
-            ctx.fillStyle = '#5f8f4a'; ctx.fillRect(-8, 0, 16, 2);
+          } else if (ch === '@') {     // salmon glyph
+            ctx.fillStyle = '#f47a55'; rr(-11, -4, 22, 9, 5); ctx.fill();
+            ctx.fillStyle = '#ffd9c4'; ctx.fillRect(-7, -3, 3, 7); ctx.fillRect(-1, -3, 3, 7); ctx.fillRect(5, -3, 3, 7);
+            ctx.fillStyle = '#c9ced6'; ctx.fillRect(-11, 2, 22, 2);
           } else {                     // star glyph
             drawStarPath(ctx, 0, 0, 11, 5, 5);
             ctx.fillStyle = '#fff3b0'; ctx.fill();
@@ -1402,21 +1402,26 @@
     if (it.type === 'star') ctx.rotate(Math.sin(it.anim) * 0.25);
     else ctx.rotate(Math.sin(it.anim) * 0.06);
 
-    if (it.type === 'cheese' || it.type === 'pork') {
-      // a sandwich, walking
-      ctx.fillStyle = '#e3a863';
-      rr(-w / 2, -h * 0.42, w, h * 0.34, h * 0.16); ctx.fill();
-      ctx.fillStyle = it.type === 'cheese' ? '#8a4f2a' : '#6b4423';
-      rr(-w / 2 + 2, -h * 0.1, w - 4, h * 0.2, 4); ctx.fill();
-      if (it.type === 'pork') {
-        ctx.fillStyle = '#5f8f4a';
-        for (var g2 = 0; g2 < 4; g2++) ctx.fillRect(-w / 2 + 4 + g2 * 6, -h * 0.08, 4, 4);
+    if (it.type === 'cheese' || it.type === 'salmon') {
+      if (it.type === 'salmon') {
+        // a salmon fillet, walking — orange flesh, pale stripes, silver skin
+        ctx.fillStyle = '#f47a55';
+        rr(-w / 2, -h * 0.34, w, h * 0.68, h * 0.26); ctx.fill();
+        ctx.fillStyle = '#ffd9c4';
+        for (var s2 = 0; s2 < 3; s2++) ctx.fillRect(-w / 2 + 6 + s2 * 6, -h * 0.24, 3, h * 0.4);
+        ctx.fillStyle = '#c9ced6';
+        rr(-w / 2 + 2, h * 0.18, w - 4, h * 0.14, 3); ctx.fill();
       } else {
+        // a cheesesteak, walking
+        ctx.fillStyle = '#e3a863';
+        rr(-w / 2, -h * 0.42, w, h * 0.34, h * 0.16); ctx.fill();
+        ctx.fillStyle = '#8a4f2a';
+        rr(-w / 2 + 2, -h * 0.1, w - 4, h * 0.2, 4); ctx.fill();
         ctx.fillStyle = '#f4c531';
         for (var d = 0; d < 4; d++) ctx.fillRect(-w / 2 + 3 + d * 6, -h * 0.06, 5, 5);
+        ctx.fillStyle = '#d89a55';
+        rr(-w / 2, h * 0.14, w, h * 0.3, h * 0.14); ctx.fill();
       }
-      ctx.fillStyle = '#d89a55';
-      rr(-w / 2, h * 0.14, w, h * 0.3, h * 0.14); ctx.fill();
       // little feet
       ctx.fillStyle = '#23242a';
       var step = Math.sin(it.anim * 2) * 3;

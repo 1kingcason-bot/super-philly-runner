@@ -1,5 +1,6 @@
 /* Super Philly Runner — offline cache */
-const CACHE = 'philly-runner-v8';
+const CACHE = 'philly-runner-v9';
+const SHELL = './super-philly.html';
 const ASSETS = [
   './',
   './super-philly.html',
@@ -12,7 +13,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // no-cache: revalidate every asset so a fresh-but-stale browser HTTP cache
+  // can't poison the offline cache right after a deploy
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'no-cache' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -23,19 +30,42 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// release-changing files (js/html/manifest): answer from cache — instant and
+// works offline — but revalidate in the background, so a stale copy captured
+// during a deploy's CDN-lag window heals itself on the first online load
+// instead of sticking until the next release. Images and audio never change:
+// pure cache-first, no wasted requests.
+const CHANGES = /\.(js|html|webmanifest)$/;
+
+function fetchAndCache(request) {
+  // fetch by URL (never a navigate-mode Request + init, which throws)
+  return fetch(request.url, { cache: 'no-cache' }).then((res) => {
+    if (res && res.ok && !res.redirected && new URL(request.url).origin === location.origin) {
+      const copy = res.clone();
+      return caches.open(CACHE)
+        .then((c) => c.put(request, copy))
+        .then(() => res);
+    }
+    return res;
+  }).catch(() => null);
+}
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  // cache-first, fall back to network, then fall back to the cached shell
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;
+  const code = CHANGES.test(url.pathname) || url.pathname.endsWith('/');
+
+  const matchPromise = caches.match(e.request).catch(() => null);
+  // waitUntil must run synchronously during dispatch; it settles only after
+  // any background revalidation has finished writing to the cache
+  e.waitUntil(
+    matchPromise.then((hit) => (hit && code ? fetchAndCache(e.request) : null))
+  );
   e.respondWith(
-    caches.match(e.request).then((hit) => {
+    matchPromise.then((hit) => {
       if (hit) return hit;
-      return fetch(e.request).then((res) => {
-        if (res && res.ok && new URL(e.request.url).origin === location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => caches.match('./super-philly.html'));
+      return fetchAndCache(e.request).then((res) => res || caches.match(SHELL));
     })
   );
 });

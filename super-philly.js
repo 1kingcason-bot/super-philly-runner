@@ -1090,7 +1090,7 @@
       for (var tx = c0; tx <= c1; tx++) {
         var ch = map[ty][tx];
         if (ch === ' ') continue;
-        drawTile(ch, tx, ty, tx * TILE, ty * TILE + bumpOffset(tx, ty));
+        drawTile(ch, tx, ty, tx * TILE - cam, ty * TILE + bumpOffset(tx, ty));
       }
     }
   }
@@ -1593,9 +1593,10 @@
     }
 
     var cam = Math.round(G.camX);
-    // world layer
+    // world layer — screen-space: every draw below subtracts cam itself,
+    // so there must be NO ctx.translate(-cam) here (double-subtracting the
+    // camera once slid the hero off the left edge as the level scrolled)
     ctx.save();
-    ctx.translate(-cam, 0);
     var i;
     for (i = 0; i < decos.length; i++) drawDeco(decos[i], cam);
     drawGoal(cam);

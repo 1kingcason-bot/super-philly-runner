@@ -1602,12 +1602,11 @@
     for (i = 0; i < fireballs.length; i++) if (fireballs[i].life > 0) drawFireball(fireballs[i], cam);
     // player
     var p = player;
-    // invincible: blink GOLD (never invisible)
-    var goldBlink = p.inv > 0 && Math.floor(G.frame / 4) % 2 === 0;
+    // invincible: solid GOLD the whole time — never invisible, never flickers out
     drawGuy(p.x - cam, p.y, p.w, p.h, {
       face: p.face, pose: G.mode === 'dying' ? 'jump' : p.pose,
       phase: p.anim, fire: p.power === 'fire', star: p.star > 0,
-      gold: goldBlink
+      gold: p.inv > 0
     });
     drawFx();
     ctx.restore();

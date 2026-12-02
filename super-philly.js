@@ -1156,6 +1156,7 @@
     ctx.translate(x + w / 2, y + h);
     ctx.scale(face, 1);
     if (o.star) { try { ctx.filter = 'hue-rotate(' + ((G.frame * 25) % 360) + 'deg) saturate(2)'; } catch (e) {} }
+    else if (o.gold) { try { ctx.filter = 'grayscale(1) sepia(1) saturate(7) hue-rotate(-18deg) brightness(1.12)'; } catch (e) {} }
 
     var skin = '#8a5a33', skinD = '#7a4d2b';
     var black = '#15161a', beardC = '#101114', glove = '#f7f4ec';
@@ -1601,13 +1602,13 @@
     for (i = 0; i < fireballs.length; i++) if (fireballs[i].life > 0) drawFireball(fireballs[i], cam);
     // player
     var p = player;
-    var hidden = p.inv > 0 && Math.floor(G.frame / 4) % 2 === 0;
-    if (!hidden) {
-      drawGuy(p.x - cam, p.y, p.w, p.h, {
-        face: p.face, pose: G.mode === 'dying' ? 'jump' : p.pose,
-        phase: p.anim, fire: p.power === 'fire', star: p.star > 0
-      });
-    }
+    // invincible: blink GOLD (never invisible)
+    var goldBlink = p.inv > 0 && Math.floor(G.frame / 4) % 2 === 0;
+    drawGuy(p.x - cam, p.y, p.w, p.h, {
+      face: p.face, pose: G.mode === 'dying' ? 'jump' : p.pose,
+      phase: p.anim, fire: p.power === 'fire', star: p.star > 0,
+      gold: goldBlink
+    });
     drawFx();
     ctx.restore();
 
